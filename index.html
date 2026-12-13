@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quran Teacher</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101b18;color:#fff;font-family:Arial,sans-serif}
+header{background:#183b30;padding:22px;text-align:center}
+header h1{margin:0;color:#e6d39a}
+header p{color:#ddd;margin-bottom:0}
+main{padding:15px;max-width:700px;margin:auto}
+select,button{padding:13px;border-radius:9px;border:1px solid #b69b58;font-size:16px}
+select{width:100%;background:#fff;color:#222;margin-bottom:15px}
+button{background:#b69b58;color:#14251e}
+.ayah{background:#1b2b25;border:1px solid #526b5c;border-radius:12px;padding:17px;margin:14px 0}
+.arabic{font-family:serif;font-size:29px;line-height:2.1;text-align:right}
+.word{cursor:pointer;border-bottom:1px dotted #d9c17b}
+.translation{font-size:19px;line-height:2;color:#f0dfb0}
+.number{color:#d8c27e;font-size:13px}
+h2{color:#e6d39a}
+#popup{display:none;background:#f4e9cb;color:#18251e;padding:18px;border-radius:12px;margin:15px 0}
+#tafsir{background:#1b2b25;padding:16px;border-radius:12px;line-height:2}
+</style>
+</head>
+<body>
+<header>
+<h1>قرآن ٹیچر</h1>
+<p>قرآن پڑھیں، سمجھیں اور سیکھیں</p>
+</header>
+<main>
+<h2>سورۃ منتخب کریں</h2>
+<select id="surah">
+<option value="1">لوڈ ہو رہا ہے...</option>
+</select>
+<div id="status">قرآن پاک لوڈ ہو رہا ہے...</div>
+<div id="verses"></div>
+<div id="popup">
+<button onclick="closePopup()">بند کریں ✕</button>
+<h3>لفظ کی وضاحت</h3>
+<p id="wordText"></p>
+<p id="wordMeaning"></p>
+</div>
+<h2>تفسیر و تشریح</h2>
+<div id="tafsir">
+آیت منتخب کرنے پر یہاں اس کی تشریح دکھائی جائے گی۔ مستند تفسیر کا متن شامل کرنے کے لیے مستند ماخذ کی ضرورت ہوگی۔
+</div>
+</main>
+<script>
+const surahSelect=document.getElementById('surah');
+const verses=document.getElementById('verses');
+const status=document.getElementById('status');
+
+async function loadSurahs(){
+try{
+let r=await fetch('https://api.alquran.cloud/v1/surah');
+let j=await r.json();
+surahSelect.innerHTML='';
+j.data.forEach(s=>{
+let o=document.createElement('option');
+o.value=s.number;
+o.textContent=s.number+'. '+s.name+' - '+s.englishName;
+surahSelect.appendChild(o);
+});
+loadSurah(1);
+}catch(e){
+status.textContent='انٹرنیٹ چیک کریں اور دوبارہ کوشش کریں۔';
+}
+}
+
+async function loadSurah(n){
+verses.innerHTML='';
+status.textContent='آیات لوڈ ہو رہی ہیں...';
+try{
+let r=await fetch(
+'https://api.alquran.cloud/v1/surah/'+n+'/editions/quran-uthmani,ur.jalandhry'
+);
+let j=await r.json();
+let arabic=j.data[0].ayahs;
+let urdu=j.data[1].ayahs;
+
+arabic.forEach((a,i)=>{
+let card=document.createElement('div');
+card.className='ayah';
+let number=document.createElement('div');
+number.className='number';
+number.textContent='آیت نمبر '+a.numberInSurah;
+
+let text=document.createElement('div');
+text.className='arabic';
+a.text.split(' ').forEach(w=>{
+let span=document.createElement('span');
+span.className='word';
+span.textContent=w+' ';
+span.onclick=()=>showWord(w,urdu[i].text);
+text.appendChild(span);
+});
+
+let trans=document.createElement('div');
+trans.className='translation';
+trans.textContent=urdu[i].text;
+
+card.append(number,text,trans);
+card.onclick=()=>{
+document.getElementById('tafsir').textContent=
+'منتخب آیت '+a.numberInSurah+' کا عربی متن اور اردو ترجمہ اوپر موجود ہے۔ مستند تفسیر یہاں شامل کی جائے گی۔';
+};
+verses.appendChild(card);
+});
+status.textContent='الحمدللہ! سورۃ لوڈ ہوگئی۔';
+}catch(e){
+status.textContent='ڈیٹا لوڈ نہیں ہوا۔ انٹرنیٹ چیک کریں۔';
+}
+}
+
+function showWord(word,translation){
+document.getElementById('popup').style.display='block';
+document.getElementById('wordText').textContent=word;
+document.getElementById('wordMeaning').textContent=
+'یہ لفظ منتخب آیت میں موجود ہے۔ مکمل لغوی معنی اور وضاحت کے لیے مستند عربی لغت درکار ہے۔ آیت کا ترجمہ: '+translation;
+}
+
+function closePopup(){
+document.getElementById('popup').style.display='none';
+}
+
+surahSelect.addEventListener('change',e=>loadSurah(e.target.value));
+loadSurahs();
+</script>
+</body>
+</html>
